@@ -1,5 +1,9 @@
 # Changes
 
+## 2026-12-08
+
+- [2.13.0] Add `_pascalCase()` template function
+
 ## 2026-11-27
 
 - [2.12.1] Bug fix in `_parseMarkdown()`

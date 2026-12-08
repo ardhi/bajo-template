@@ -84,6 +84,7 @@ async function factory (pkgName) {
           return this.app.waibu.routePath(input, opts)
         },
         _titleize: this.app.lib.aneka.titleize,
+        _pascalCase: this.app.lib.aneka.pascalCase,
         _hasPlugin: name => this.app.getAllNs().includes(name),
         _jsonStringify: this.app.waibuMpa.jsonStringify,
         _parseMarkdown: (content, options) => {

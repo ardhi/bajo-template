@@ -64,7 +64,6 @@ async function factory (pkgName) {
      */
     buildCompileImports = (locals = {}, req = {}) => {
       const _ = this.app.lib._
-      const { createExcerpt } = this.app.lib.aneka
       return {
         _,
         _t: (text, ...args) => {
@@ -83,16 +82,11 @@ async function factory (pkgName) {
           if (!this.app.waibu) return input
           return this.app.waibu.routePath(input, opts)
         },
-        _titleize: this.app.lib.aneka.titleize,
-        _pascalCase: this.app.lib.aneka.pascalCase,
         _hasPlugin: name => this.app.getAllNs().includes(name),
         _jsonStringify: this.app.waibuMpa.jsonStringify,
         _parseMarkdown: (content, options) => {
           if (this.app.bajoMarkdown) content = this.app.bajoMarkdown.parse(content)
           return this.formatContent(content, options)
-        },
-        _excerpt: (content, words) => {
-          return createExcerpt({ content, maxWords: words })
         },
         _dump: (value, noPre) => {
           return (noPre ? '' : '<pre>') + JSON.stringify(value, null, 2) + (noPre ? '' : '</pre>')
@@ -104,6 +98,12 @@ async function factory (pkgName) {
           const paths = path.replaceAll('/', '.').split('.')
           if (paths[0] === '') paths.shift()
           return _.get(locals, `schema.view.${paths.join('.')}`, cfg)
+        },
+        _aneka: (fn, ...args) => {
+          const omitted = ['createClass', 'currentLoc', 'getCallerFilename', 'getGlobalModuleDir', 'parseArgsArgv', 'parseEnv',
+            'parseObject', 'resolvePath', 'shim', 'delay', 'setImmediate', 'setInterval', 'setTimeout']
+          if (omitted.includes(fn)) throw new Error(`Function ${fn} is omitted`)
+          return this.app.lib.aneka[fn](...args)
         }
       }
     }

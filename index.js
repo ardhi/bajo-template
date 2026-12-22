@@ -269,7 +269,7 @@ async function factory (pkgName) {
         if (pageFm.scriptBlock) opts.scriptBlock = pageFm.scriptBlock
         if (pageFm.styleBlock) opts.styleBlock = pageFm.styleBlock
         locals.page = merge({}, locals.page, omit(pageFm, ['layout']))
-        layout = opts.layout ?? locals.page.layout ?? (locals.page.ns ? `${locals.page.ns}.layout:/default.html` : 'main.layout:/default.html')
+        layout = opts.layout ?? locals.page.layout ?? `${locals.page.ns ?? 'main'}.layout:/default.html`
         for (const b of ['scriptBlock', 'styleBlock']) {
           locals.page[b] = pageFm[b] ?? opts[b] ?? (locals.page.ns ? `${locals.page.ns}.partial:/${kebabCase(b)}.html` : `bajoTemplate.partial:/${kebabCase(b)}.html`)
         }
@@ -317,7 +317,7 @@ async function factory (pkgName) {
      * @returns {string|null} - Found file path or null
      */
     _findFile = (options = {}) => {
-      const { type, ns, subSubNs, dir, base, exts, theme, req, item } = options
+      const { type, ns, subSubNs, dir, base, exts, theme, framework, req, item } = options
       const checking = ({ check, info }) => {
         const { fs } = this.app.lib
         let file
@@ -360,13 +360,21 @@ async function factory (pkgName) {
         const check = `${theme.plugin.dir.pkg}/extend/${this.ns}/_common/${ns}/${extension}${type}`
         file = checking({ check, info: '5. override: theme specific (common)' })
       }
+      if (theme && !file && framework) {
+        const check = `${framework.plugin.dir.pkg}/extend/${this.ns}/${framework.name}/${ns}/${extension}${type}`
+        file = checking({ check, info: '6. override: framework specific' })
+      }
+      if (theme && !file && framework) {
+        const check = `${framework.plugin.dir.pkg}/extend/${this.ns}/_common/${ns}/${extension}${type}`
+        file = checking({ check, info: '7. override: framework specific (common)' })
+      }
       if (theme && !file) {
         const check = `${this.app[ns].dir.pkg}/extend/${this.ns}/${theme.name}/${extension}${type}`
-        file = checking({ check, info: '6. real: theme specific' })
+        file = checking({ check, info: '8. real: theme specific' })
       }
       if (!file) {
         const check = `${this.app[ns].dir.pkg}/extend/${this.ns}/${extension}${type}`
-        file = checking({ check, info: '7. real: common' })
+        file = checking({ check, info: '9. real: common' })
       }
       return file
     }
@@ -508,10 +516,16 @@ async function factory (pkgName) {
       const exts = uniq([`.${fallbackLang}${ext}`, ext])
       if (opts.lang) exts.unshift(`.${opts.lang}${ext}`)
       let theme
+      let framework
       if (opts.theme && this.app.waibuMpa && opts.req) theme = find(this.app.waibuMpa.themes, { name: opts.theme })
-      let file = this._findFile({ type, ns, subSubNs, dir, base, exts, theme, req: opts.req, item })
+      if (theme) {
+        framework = this.app.waibuMpa.themes.find(t => {
+          return t.name === theme.framework
+        })
+      }
+      let file = this._findFile({ type, ns, subSubNs, dir, base, exts, theme, framework, req: opts.req, item })
       if (!file) {
-        if (fallbackHandler) file = fallbackHandler.call(this, { dir, base, exts, ns, subSubNs, type, theme, req: opts.req })
+        if (fallbackHandler) file = fallbackHandler.call(this, { dir, base, exts, ns, subSubNs, type, theme, framework, req: opts.req })
         if (opts.default) {
           const fname = this.getResource(opts.default).fullPath
           if (fs.existsSync(fname)) file = fname
@@ -532,10 +546,11 @@ async function factory (pkgName) {
      * @returns {object} Resolved layout
      */
     resolveLayout = (item = '', opts = {}) => {
-      const fallbackHandler = ({ type, ns, subSubNs, dir, exts, theme, req }) => {
+      const fallbackHandler = ({ type, ns, subSubNs, dir, exts, theme, framework, req }) => {
         if (!this.config.layout.fallback) return false
         const base = 'default'
-        return this._findFile({ type, ns, subSubNs, dir, base, exts, theme, req, item })
+        ns = theme.plugin.ns
+        return this._findFile({ type, ns, subSubNs, dir, base, exts, theme, framework, req, item })
       }
 
       return this.resolveResource('layout', item, opts, fallbackHandler)

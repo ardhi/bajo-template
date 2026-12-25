@@ -546,13 +546,16 @@ async function factory (pkgName) {
      * @returns {object} Resolved layout
      */
     resolveLayout = (item = '', opts = {}) => {
-      const fallbackHandler = ({ type, ns, subSubNs, dir, exts, theme, framework, req }) => {
+      const fallbackHandler = ({ type, ns, subSubNs, dir, base, exts, theme, framework, req }) => {
         if (!this.config.layout.fallback) return false
-        const base = 'default'
-        ns = theme.plugin.ns
-        return this._findFile({ type, ns, subSubNs, dir, base, exts, theme, framework, req, item })
+        console.log({ type, ns, dir, base, exts, theme: theme.name })
+        base = 'default'
+        let file = this._findFile({ type, ns: theme.plugin.ns, subSubNs, dir, base, exts, theme, framework, req, item })
+        if (!file && framework) {
+          file = this._findFile({ type, ns: framework.plugin.ns, subSubNs, dir, base, exts, theme, framework, req, item })
+        }
+        return file
       }
-
       return this.resolveResource('layout', item, opts, fallbackHandler)
     }
 

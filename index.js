@@ -548,7 +548,6 @@ async function factory (pkgName) {
     resolveLayout = (item = '', opts = {}) => {
       const fallbackHandler = ({ type, ns, subSubNs, dir, base, exts, theme, framework, req }) => {
         if (!this.config.layout.fallback) return false
-        console.log({ type, ns, dir, base, exts, theme: theme.name })
         base = 'default'
         let file = this._findFile({ type, ns: theme.plugin.ns, subSubNs, dir, base, exts, theme, framework, req, item })
         if (!file && framework) {
